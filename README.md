@@ -9,7 +9,7 @@ instead of in a window.
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 <p align="center">
-  <img src="docs/hero.png" width="960" alt="ResMon: the full view with every process as a tile sized by memory, the hover panel and the tab docked on the screen edge">
+  <img src="docs/hero.webp" width="960" alt="ResMon: the full view with every process as a tile sized by memory, the hover panel and the tab docked on the screen edge">
 </p>
 
 Task Manager gives you a list of numbers. ResMon draws **every process as a tile** sized by what it uses,
@@ -23,7 +23,7 @@ little more).
 ## Three states, one widget
 
 <p align="center">
-  <img src="docs/demo.gif" width="960" alt="The tab on the screen edge opens the panel, then the full view with the process treemap">
+  <img src="docs/demo.webp" width="960" alt="The tab on the screen edge opens the panel, then the full view with the process treemap">
 </p>
 
 | | How you get there | What you see |
@@ -36,8 +36,8 @@ little more).
 
 <table>
 <tr>
-<td width="50%"><img src="docs/cores.png" alt="Per-core view"></td>
-<td width="50%"><img src="docs/menu.png" alt="Right-click menu on a process"></td>
+<td width="50%"><img src="docs/cores.webp" alt="Per-core view"></td>
+<td width="50%"><img src="docs/menu.webp" alt="Right-click menu on a process"></td>
 </tr>
 <tr>
 <td><b>Per core.</b> Every physical core with its threads (however many it has: one, two, P- and E-cores mixed), each filled by its load and split into the processes that ran there.</td>
@@ -149,7 +149,8 @@ elevation (from your next sign-in). `-Exe` picks another copy of ResMon, `-User`
 - `cargo test` checks the treemap layout, the rasterizer, the system readers, the network trace (loopback)
   and the drive scanner.
 - `RESMON_OPEN=panel|full` opens that state at start. `RESMON_SCRIPT="2:click:110,130; 4:shot"` plays
-  clicks and writes frames to `%TEMP%`. `RESMON_DEMO=1` renames processes to common apps, for screenshots.
+  clicks and writes frames to `%TEMP%`. `RESMON_DEMO=1` renames processes to common apps, for screenshots;
+  `RESMON_ZOOM=2` draws them with twice the pixels (`tools/compose_hero.py` builds the README images).
   `RESMON_NO_NVML=1` uses the vendor-neutral GPU path on an NVIDIA machine. `RESMON_LOG=1` writes per-frame
   timings to `%TEMP%\resmon.log`.
 - `tools/compose_hero.py` builds the README images from those frames; `tools\perf.ps1` measures ResMon's own

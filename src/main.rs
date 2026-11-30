@@ -562,15 +562,18 @@ impl App {
     fn geometry(&self, mode: Mode) -> (i32, i32, i32, i32) {
         let (l, t, r, b, s) = sys::monitor_at(self.anchor.0, self.anchor.1);
         let (l, t, r, b) = (l as f32, t as f32, r as f32, b as f32);
+        let z = sys::zoom();
+        let s = s * z;
+        let fit = |v: f32, room: f32| if z == 1.0 { v.min(room) } else { v }; // zoomed shots may outgrow the monitor
         let (w, h, y) = match mode {
             Mode::Full => {
-                let (w, h) = ((FULL.x * s).min(r - l - 12.0 * s), (FULL.y * s).min(b - t - 24.0 * s));
+                let (w, h) = (fit(FULL.x * s, r - l - 12.0 * s), fit(FULL.y * s, b - t - 24.0 * s));
                 (w, h, (t + b - h) / 2.0)
             }
             _ => {
                 let v = if mode == Mode::Tab { self.tab_size() } else { self.panel_size() };
-                let (w, h) = (v.x * s, (v.y * s).min(b - t));
-                (w, h, (self.anchor.1 as f32 - h / 2.0).clamp(t, b - h))
+                let (w, h) = (v.x * s, fit(v.y * s, b - t));
+                (w, h, if z == 1.0 { (self.anchor.1 as f32 - h / 2.0).clamp(t, b - h) } else { t })
             }
         };
         ((r - w).round() as i32, y.round() as i32, w.round() as i32, h.round() as i32)
@@ -3442,6 +3445,9 @@ impl App {
     fn logic(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
         if !self.shown && self.hwnd.is_some() {
+            if sys::zoom() != 1.0 {
+                ctx.set_zoom_factor(sys::zoom());
+            }
             // placed natively in physical px, then shown: no flash at the default position
             let b = self.geometry(Mode::Tab);
             self.set_bounds(b, now);

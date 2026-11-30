@@ -281,6 +281,13 @@ pub fn demo() -> bool {
     *D.get_or_init(|| std::env::var_os("RESMON_DEMO").is_some())
 }
 
+/// RESMON_ZOOM=2: for screenshots sharper than the screen. The same layout drawn with that many times the
+/// pixels; windows may then be larger than the monitor (the shots are taken from the frame, not the screen).
+pub fn zoom() -> f32 {
+    static Z: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+    *Z.get_or_init(|| std::env::var("RESMON_ZOOM").ok().and_then(|v| v.parse().ok()).filter(|z: &f32| *z > 0.0).unwrap_or(1.0))
+}
+
 const DEMO_KEEP: [&str; 40] = [
     "System", "Registry", "Idle", "System Idle Process", "Memory Compression", "Secure System", "svchost.exe", "explorer.exe",
     "dwm.exe", "csrss.exe", "lsass.exe", "services.exe", "wininit.exe", "winlogon.exe", "smss.exe", "fontdrvhost.exe",

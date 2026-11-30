@@ -1,12 +1,14 @@
 """Compose the README images from ResMon's own frame dumps.
 
 Shots come from a demo run (RESMON_DEMO=1: real measurements, process names replaced by common apps),
-taken with RESMON_OPEN / RESMON_SCRIPT and converted from %TEMP%/resmon_*.bgra to RGBA PNG.
+taken with RESMON_OPEN / RESMON_SCRIPT and converted from %TEMP%/resmon_*.bgra to RGBA PNG. RESMON_ZOOM=2
+draws them with twice the pixels; every size below follows the shots.
 
     python tools/compose_hero.py <shots dir> <out dir>
 
-expects in <shots dir>: full.png (1800x1125, memory map), cores.png (per-core view), menu.png (map with the
-right-click menu open), panel.png (330x988) and tab.png (54x223). Writes hero.png, cores.png, menu.png, panel.png.
+expects in <shots dir>: full.png (memory map), cores.png (per-core view), menu.png (map with the right-click
+menu open on a tile near (840, 400) at zoom 1), panel.png and tab.png. Writes hero.webp, cores.webp, menu.webp,
+panel.webp: lossy WebP at high quality, a fraction of the PNG size.
 """
 import sys
 from pathlib import Path
@@ -16,9 +18,16 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 FONTS = Path("C:/Windows/Fonts")
-bold = lambda s: ImageFont.truetype(str(FONTS / "segoeuib.ttf"), s)
-semi = lambda s: ImageFont.truetype(str(FONTS / "seguisb.ttf"), s)
-light = lambda s: ImageFont.truetype(str(FONTS / "segoeuisl.ttf"), s)
+full = Image.open(src / "full.png").convert("RGBA")
+K = full.width / 1800  # 1 at zoom 1 (1800 px full view), 2 at RESMON_ZOOM=2
+k = lambda v: round(v * K)
+bold = lambda s: ImageFont.truetype(str(FONTS / "segoeuib.ttf"), k(s))
+semi = lambda s: ImageFont.truetype(str(FONTS / "seguisb.ttf"), k(s))
+light = lambda s: ImageFont.truetype(str(FONTS / "segoeuisl.ttf"), k(s))
+
+
+def save(im, name):
+    im.convert("RGB").save(out / name, quality=90, method=6)
 
 
 def backdrop(w, h):
@@ -38,7 +47,8 @@ def backdrop(w, h):
 
 
 def shadowed(canvas, im, xy, blur=40, alpha=170, dy=24):
-    """Paste an RGBA window with a soft drop shadow taken from its own alpha."""
+    """Paste an RGBA window with a soft drop shadow taken from its own alpha (blur and dy at zoom 1)."""
+    blur, dy = k(blur), k(dy)
     pad = blur * 3
     sh = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0))
     mask = im.getchannel("A").point(lambda v: alpha if v > 0 else 0)
@@ -52,41 +62,38 @@ def scaled(im, f):
     return im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
 
 
-full = Image.open(src / "full.png").convert("RGBA")
 panel = Image.open(src / "panel.png").convert("RGBA")
 tab = Image.open(src / "tab.png").convert("RGBA")
 
-# ---------------------------------------------------------------- hero: full view, the panel beside it, the tab on the edge
-W, H = 2400, 1360
-hero = backdrop(W, H)
-d = ImageDraw.Draw(hero)
-d.text((120, 96), "ResMon", font=bold(92), fill=(236, 240, 250))
-d.text((124, 214), "See who is eating your machine. A resource monitor that lives on the edge of the screen.",
-       font=light(38), fill=(178, 188, 214))
-fv = scaled(full, 0.9)
-shadowed(hero, fv, (120, 310))
-pv = scaled(panel, 1.0)
-px = W - pv.width - 150
-shadowed(hero, pv, (px, 300))
-# the docked tab sits on the right edge, the panel slides out of it
-tb = scaled(tab, 1.25)
-shadowed(hero, tb, (W - tb.width, 300 + pv.height // 2 - tb.height // 2), blur=20, alpha=140, dy=8)
-hero.convert("RGB").save(out / "hero.png", optimize=True)
+if __name__ == "__main__":
+    # ------------------------------------------------------------ hero: full view, the panel beside it, the tab on the edge
+    W, H = k(2400), k(1360)
+    hero = backdrop(W, H)
+    d = ImageDraw.Draw(hero)
+    d.text((k(120), k(96)), "ResMon", font=bold(92), fill=(236, 240, 250))
+    d.text((k(124), k(214)), "See who is eating your machine. A resource monitor that lives on the edge of the screen.",
+           font=light(38), fill=(178, 188, 214))
+    fv = scaled(full, 0.9)
+    shadowed(hero, fv, (k(120), k(310)))
+    px = W - panel.width - k(150)
+    shadowed(hero, panel, (px, k(300)))
+    # the docked tab sits on the right edge, the panel slides out of it
+    tb = scaled(tab, 1.25)
+    shadowed(hero, tb, (W - tb.width, k(300) + panel.height // 2 - tb.height // 2), blur=20, alpha=140, dy=8)
+    save(hero, "hero.webp")
 
+    # ------------------------------------------------------------ gallery: each view on the same backdrop, with a caption
+    def card(im, caption, size, scale):
+        c = backdrop(k(size[0]), k(size[1]))
+        v = scaled(im, scale)
+        x, y = (c.width - v.width) // 2, k(110)
+        ImageDraw.Draw(c).text((x, k(34)), caption, font=semi(40), fill=(226, 232, 246))
+        shadowed(c, v, (x, y), blur=30, dy=16)
+        return c
 
-# ---------------------------------------------------------------- gallery: each view on the same backdrop, with a caption
-def card(im, caption, size, scale):
-    c = backdrop(*size)
-    v = scaled(im, scale)
-    x, y = (size[0] - v.width) // 2, 110
-    ImageDraw.Draw(c).text((x, 34), caption, font=semi(40), fill=(226, 232, 246))
-    shadowed(c, v, (x, y), blur=30, dy=16)
-    return c.convert("RGB")
-
-
-cores = Image.open(src / "cores.png").convert("RGBA")
-card(cores, "Per core: every core, its threads, and what ran there", (1800, 1000), 0.82).save(out / "cores.png", optimize=True)
-menu = Image.open(src / "menu.png").convert("RGBA").crop((880, 250, 1800, 1060))
-card(menu, "Right-click anything", (1100, 960), 1.0).save(out / "menu.png", optimize=True)
-card(panel, "The hover panel", (520, 1180), 1.0).save(out / "panel.png", optimize=True)
-print("ok")
+    cores = Image.open(src / "cores.png").convert("RGBA")
+    save(card(cores, "Per core: every core, its threads, and what ran there", (1800, 1000), 0.82), "cores.webp")
+    menu = Image.open(src / "menu.png").convert("RGBA").crop((k(600), k(250), k(1500), k(1060)))
+    save(card(menu, "Right-click anything", (1800, 1000), 1.05), "menu.webp")  # same shape as cores: they sit side by side
+    save(card(panel, "The hover panel", (520, 1180), 1.0), "panel.webp")
+    print("ok")
