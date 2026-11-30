@@ -22,6 +22,10 @@ little more).
 
 ## Three states, one widget
 
+<p align="center">
+  <img src="docs/demo.gif" width="960" alt="The tab on the screen edge opens the panel, then the full view with the process treemap">
+</p>
+
 | | How you get there | What you see |
 |---|---|---|
 | **Tab** | always there | A slim tab on the screen edge, always on top, no taskbar button. Live bars for the measures you pick (CPU, memory, GPU, VRAM, network, disk). Drag it to any height or monitor. |
