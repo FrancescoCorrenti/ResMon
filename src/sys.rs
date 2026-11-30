@@ -365,14 +365,14 @@ pub fn quiet_drive_errors() {
     unsafe { SetErrorMode(SEM_FAILCRITICALERRORS) };
 }
 
-/// The process `pid` only if it is still the one born at `born` (its creation time, 100 ns since 1601):
-/// between a click and the action the pid may have been reused by another process.
+/// The process `pid` only if it is still the one born at `born` (its creation time in unix seconds, as in
+/// `Proc::create`): between a click and the action the pid may have been reused by another process.
 fn open_same(pid: u32, born: i64, access: PROCESS_ACCESS_RIGHTS) -> Option<Handle> {
     let h = Handle(open(pid, access | PROCESS_QUERY_LIMITED_INFORMATION)?);
     let (mut c, mut e, mut k, mut u) = Default::default();
     unsafe { GetProcessTimes(h.0, &mut c, &mut e, &mut k, &mut u).ok()? };
     let created = ((c.dwHighDateTime as i64) << 32) | c.dwLowDateTime as i64;
-    (created == born).then_some(h)
+    (born == 0 || (created - EPOCH_DIFF) / 10_000_000 == born).then_some(h)
 }
 
 /// Ok(true) killed, Ok(false) gone already (or the pid now belongs to another process), Err(()) access denied.
@@ -1147,6 +1147,16 @@ mod tests {
         assert!(p.create > 1_600_000_000);
         assert!(ps.len() > 20);
         assert!(cmdline(me).to_lowercase().contains("resmon"));
+    }
+
+    #[test]
+    fn end_task_kills_with_the_sampled_creation_time() {
+        let mut child = std::process::Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let pid = child.id();
+        let born = nt_processes(false).iter().find(|p| p.pid == pid).expect("child pid").create;
+        assert_eq!(kill(pid, born + 5), Ok(false)); // another process born on the same pid: left alone
+        assert_eq!(kill(pid, born), Ok(true));
+        assert!(child.wait().is_ok_and(|s| s.code() == Some(1)));
     }
 
     #[test]
