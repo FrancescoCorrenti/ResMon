@@ -64,8 +64,24 @@ little more).
 
 ## Install
 
-Windows 11 (Windows 10 should work but is not tested). Build it with [Rust](https://rustup.rs) (stable,
-MSVC toolchain):
+Windows 11 (Windows 10 should work but is not tested).
+
+### Download
+
+Get `resmon.exe` from the [latest release](https://github.com/FrancescoCorrenti/ResMon/releases/latest) and run
+it: one file, no installer, nothing else to download. Put it wherever you like.
+
+The exe is not code-signed, so the first time Windows SmartScreen says "Windows protected your PC": click
+**More info**, then **Run anyway**. To check that the file is the one built here, compare its hash with
+`SHA256SUMS.txt` from the same release:
+
+```
+Get-FileHash resmon.exe -Algorithm SHA256
+```
+
+### Build from source
+
+With [Rust](https://rustup.rs) (stable, MSVC toolchain):
 
 ```
 git clone https://github.com/FrancescoCorrenti/ResMon.git
